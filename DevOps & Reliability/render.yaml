@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: resolveops-judges
+    runtime: docker
+    dockerfilePath: ./Dockerfile.judge
+    plan: free
+    healthCheckPath: /healthz
+    autoDeployTrigger: off

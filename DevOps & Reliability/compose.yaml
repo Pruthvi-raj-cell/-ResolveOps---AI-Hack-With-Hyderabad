@@ -1,0 +1,45 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localDemoOnly}
+      POSTGRES_DB: resolve
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-demoAppOnly}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d resolve"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://resolve_app:${APP_DB_PASSWORD:-demoAppOnly}@db/resolve
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ResolveDemo!42}
+      DEMO: ${DEMO:-1}
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      MONITOR_HOSTS: ${MONITOR_HOSTS:-}
+      AI_PROVIDER: ${AI_PROVIDER:-Rules}
+      AI_MODEL: ${AI_MODEL:-llama3.2}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  data:
